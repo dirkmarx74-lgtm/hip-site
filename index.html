@@ -33,6 +33,7 @@ section{margin:22px 0}
 h2{font:700 22px/1.1 "Barlow Condensed",sans-serif;margin:0;display:flex;justify-content:space-between;gap:8px}
 h2 small{font:600 15px Barlow,sans-serif;color:var(--mute);white-space:nowrap}
 .sub{color:var(--mute);font-size:14px;margin:2px 0 8px}
+.pay{display:inline-block;font-weight:700;font-size:13px;padding:2px 6px;border-radius:4px;color:#fff;margin-right:4px}.pay.ok{background:var(--ok)}.pay.no{background:var(--bad)}
 .it{background:var(--card);border:1px solid var(--line);border-left:8px solid var(--line);border-radius:10px;padding:12px;margin:8px 0}
 .it[data-s=received]{border-left-color:var(--ok)}.it[data-s=short]{border-left-color:var(--short)}.it[data-s=damaged]{border-left-color:var(--bad)}
 .it.later{opacity:.75}
@@ -69,7 +70,7 @@ footer a{background:#1f8a3b;color:#fff}
 <div class="who"><label for="name">Checked by</label><input type="text" id="name" placeholder="Your name" autocomplete="name"></div>
 </header>
 <main>
-<div id="mode">The ACDC order on this morning's delivery note is already ticked. Your ticks stay saved on this phone. When done, tap <b>Send to Dirk on WhatsApp</b>. Send photos of delivery notes and of anything short or damaged in the same chat.</div>
+<div id="mode">Only groups marked PAID are on their way. The ACDC order on this morning's invoice is already ticked. Your ticks stay saved on this phone. When done, tap <b>Send to Dirk on WhatsApp</b>. Send photos of delivery notes and of anything short or damaged in the same chat.</div>
 <div class="filters" role="group" aria-label="Show">
 <button type="button" data-f="recv" aria-pressed="true">To receive</button>
 <button type="button" data-f="inst" aria-pressed="false">To install</button>
@@ -86,27 +87,27 @@ footer a{background:#1f8a3b;color:#fff}
 <script>
 {
 const G=[
-{k:"acdc1",now:1,t:"Package 1 · ACDC 69825 Part 1",s:"Paid. Collected Tue 15 Dec. Earth tags are back-ordered.",i:[
+{k:"acdc1",now:1,t:"Package 1 · ACDC 69825 Part 1",s:"Paid. Collected Tue 15 Dec (invoice 131221). Earth tags not supplied yet.",i:[
 ["A01","T002","P-706","4C × 16 mm² SWA, one length, LVDB01 → LVDB02 (WTP feeder)","30 m"],
 ["A02","T002","P-706","16 mm² G/Y earth wire","6 × 5 m","ACDC says it may come as one full 30 m length"],
 ["A03","T065","","Gland size 0 (20s), metal, for SWA","60"],
 ["A04","T065","","Rubber shroud size 0","60"],
-["A05","T065","","Earth tag 20 mm (for size 0 glands)","60","Back-ordered"],
+["A05","T065","","Earth tag 20 mm (for size 0 glands)","60","Not supplied yet – not on invoice 131221"],
 ["A06","T065","","Gland size 2, metal, for SWA","4"],
 ["A07","T065","","Rubber shroud size 2","4"],
-["A08","T065","","Earth tag 20 mm (for size 2 glands)","4","Back-ordered"],
+["A08","T065","","Earth tag 20 mm (for size 2 glands)","4","Not supplied yet – not on invoice 131221"],
 ["A09","T065","","Gland size 3, metal, for SWA","6"],
 ["A10","T065","","Rubber shroud size 3","6"],
-["A11","T065","","Earth tag 25 mm","6","Back-ordered"],
+["A11","T065","","Earth tag 25 mm","6","Not supplied yet – not on invoice 131221"],
 ["A12","T065","","Gland size 4, metal, for SWA","2"],
 ["A13","T065","","Rubber shroud size 4","2"],
-["A14","T065","","Earth tag 32 mm","2","Back-ordered"],
+["A14","T065","","Earth tag 32 mm","2","Not supplied yet – not on invoice 131221"],
 ["A15","T065","","Ring lug 35 mm² × M10, non-insulated","1 pack of 10"],
 ["A16","T065","","Ring lug 16 mm² × M8, non-insulated","2 packs of 10"],
 ["A17","T065","","Bootlace ferrules 1.5 mm² black","1 pack of 100"],
 ["A18","T065","","Bootlace ferrules 2.5 mm² grey","1 pack of 100"],
 ["A19","T065","","Bootlace ferrules 6 mm² green","1 pack of 100"]]},
-{k:"ec1",now:1,t:"Package 1 · Electrocam INVEC3612 – cables",s:"Paid 14 Dec. Delivered to site by Electrocam.",i:[
+{k:"ec1",now:1,t:"Package 1 · Electrocam INVEC3612 – cables",s:"Paid 14 Dec. Electrocam delivers to site.",i:[
 ["E01","T010","P-111","4C × 35 mm² SWA, MCC way 11 → LVDB01 main feeder","8 m"],
 ["E02","T010","P-111","16 mm² G/Y earth wire with P-111","8 m"],
 ["E03","T040","P-107","4C × 16 mm² SWA, MCC way 7 → ESP cabinet","12 m"],
@@ -127,7 +128,7 @@ const G=[
 ["X01","T046","Booster 1M/3M","Ex d compression gland size 3","2","Check motor thread is M50 before fitting"],
 ["X02","T046","Booster 1M/3M","PVC shroud size 3","2"],
 ["X03","T046","Booster 1M/3M","Reducer M50 → M32","2"]]},
-{k:"p2",now:0,t:"Package 2 · ACDC 69823 – earthing and bonding",s:"Paid Tue 15 Dec. Collection date to be confirmed by ACDC.",i:[
+{k:"p2",now:0,t:"Package 2 · ACDC 69823 – earthing and bonding",s:"Not paid yet (payment planned Tue 15 Dec). Do not expect it until Dirk says it is paid.",i:[
 ["B01","T050","E-103","Exothermic weld metal CU65","4 boxes of 10"],
 ["B02","T050","E-103","Exothermic weld metal CU90","4 boxes of 10"],
 ["B03","T050","E-103","Tee mould 50 mm²","1"],
@@ -140,7 +141,7 @@ const G=[
 ["B10","T051","","Ferrules 35 mm², non-insulated","8 packs of 10"],
 ["B11","T051","","Ferrules 70 mm², non-insulated","2 packs of 5"],
 ["B12","T051","","Ferrules 50 mm², non-insulated","6 packs of 5"]]},
-{k:"p3",now:0,t:"Package 3 · ACDC 69823 – detarrer earth electrode",s:"Paid Wed 16 Dec, after the soil test. Dirk confirms the rod count first.",i:[
+{k:"p3",now:0,t:"Package 3 · ACDC 69823 – detarrer earth electrode",s:"Not paid yet (planned Wed 16 Dec, after the soil test). Do not expect it yet.",i:[
 ["C01","T053","E-103 ESP","50 mm² bare copper","60 m"],
 ["C02","T053","E-103 ESP","Earth rod 1.5 m × M16, copper","12"],
 ["C03","T053","E-103 ESP","Rod coupling","20"],
@@ -149,7 +150,7 @@ const G=[
 ["C06","T053","E-103 ESP","Access chamber 400 × 400 × 400","3"],
 ["C07","T053","E-103 ESP","Chamber cover, grey, closed","3"],
 ["C08","T053","E-103 ESP","Conductive earthing compound, 25 kg bag","6"]]},
-{k:"p4",now:0,t:"Package 4 · Electrocam EC04942 / EC04943",s:"Paid in the week of 4 Jan 2027.",i:[
+{k:"p4",now:0,t:"Package 4 · Electrocam EC04942 / EC04943",s:"Not paid yet (planned week of 4 Jan 2027).",i:[
 ["D01","T033","Pkg 3 starters","Motor protection breaker (MPCB) 6–10 A","3"],
 ["D02","T033","Pkg 3 starters","Contactor 3P 9 A, 230 V coil","3"],
 ["D03","T033","Pkg 3 starters","Control MCB 6 A 1P with terminals","1"],
@@ -168,7 +169,7 @@ const ALL=[];G.forEach(g=>g.i.forEach(r=>ALL.push({g,id:r[0],trc:r[1],ref:r[2],d
 const BY=Object.fromEntries(ALL.map(x=>[x.id,x]));
 const LS="hip-deliveries-v1";
 let st={};try{st=JSON.parse(localStorage.getItem(LS)||"{}")}catch(e){}
-const PRE={};["A01","A02","A03","A04","A06","A07","A09","A10","A12","A13","A15","A16","A17","A18","A19"].forEach(k=>PRE[k]={status:"received",note:"On ACDC delivery note, 15 Dec",at:"2026-12-15T08:00:00+02:00",by:"Paul",pre:true});["A05","A08","A11","A14"].forEach(k=>PRE[k]={status:"",note:"Back-ordered by ACDC – tick when it arrives",pre:true});
+const PRE={};["A01","A02","A03","A04","A06","A07","A09","A10","A12","A13","A15","A16","A17","A18","A19"].forEach(k=>PRE[k]={status:"received",note:"On ACDC invoice 131221, collected 15 Dec",at:"2026-12-15T08:00:00+02:00",by:"Paul",pre:true});["A05","A08","A11","A14"].forEach(k=>PRE[k]={status:"",note:"Not on ACDC invoice 131221 – tick only if it arrives",pre:true});
 for(const k in PRE)if(!st[k])st[k]=PRE[k];
 let filter="recv";
 const $=s=>document.querySelector(s);
@@ -179,7 +180,7 @@ nm.addEventListener("change",()=>{try{localStorage.setItem(LS+"-name",nm.value.t
 function saveLocal(){try{localStorage.setItem(LS,JSON.stringify(st))}catch(e){}}
 function fmt(iso){if(!iso)return"";const d=new Date(iso);return d.toLocaleString("en-ZA",{weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}
 function toast(m){const t=$("#toast");t.textContent=m;t.style.display="block";clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display="none",2500)}
-function visible(x){const r=st[x.id]||{};if(filter==="all")return true;if(filter==="inst")return r.status==="received"&&!r.inst;return r.status!=="received"&&x.g.k!=="later"}
+function visible(x){const r=st[x.id]||{};if(filter==="all")return true;if(filter==="inst")return r.status==="received"&&!r.inst;return r.status!=="received"&&x.g.now}
 function itemHtml(x){const r=st[x.id]||{};return `<div class="it${x.g.k==="later"?" later":""}" id="it-${x.id}" data-s="${esc(r.status||"")}">
 <div class="top"><span class="tag">${x.trc}</span>${x.ref?`<span class="ref">${esc(x.ref)}</span>`:""}<span class="qty">${esc(x.q)}</span></div>
 <div class="desc">${esc(x.d)}</div>${x.h?`<div class="hint">${esc(x.h)}</div>`:""}
@@ -190,14 +191,14 @@ ${r.status==="received"||r.inst?`<button type="button" class="inst${r.inst?" on"
 </details>
 <div class="stamp">${r.at?`${esc(LBL[r.status]||"Note")} · ${esc(fmt(r.at))}${r.by?" · "+esc(r.by):""}`:""}</div></div>`}
 function render(){const list=$("#list");list.innerHTML=G.map(g=>{const its=g.i.map(r=>BY[r[0]]).filter(visible);if(!its.length)return"";const done=g.i.filter(r=>st[r[0]]?.status==="received").length;
-return `<section><h2>${esc(g.t)}<small>${done}/${g.i.length}</small></h2><p class="sub">${esc(g.s)}</p>${its.map(itemHtml).join("")}</section>`}).join("")||`<p>Nothing open here.</p>`;totals()}
+return `<section><h2>${esc(g.t)}<small>${done}/${g.i.length}</small></h2><p class="sub"><span class="pay ${g.now?"ok":"no"}">${g.now?"PAID – expect it":"NOT PAID – not ordered yet"}</span> ${esc(g.s)}</p>${its.map(itemHtml).join("")}</section>`}).join("")||`<p>Nothing open here.</p>`;totals()}
 function patch(id){const el=document.getElementById("it-"+id);if(!el)return render();const x=BY[id],r=st[id]||{};
 if(document.activeElement&&el.contains(document.activeElement)&&document.activeElement.tagName==="TEXTAREA"){el.dataset.s=r.status||"";el.querySelectorAll(".btns button").forEach(b=>{const on=r.status===b.dataset.v;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on)});el.querySelector(".stamp").innerHTML=r.at?`${esc(LBL[r.status]||"Note")} · ${esc(fmt(r.at))}${r.by?" · "+esc(r.by):""}`:"";}
 else{const t=document.createElement("div");t.innerHTML=itemHtml(x);el.replaceWith(t.firstElementChild)}
 const sec=document.getElementById("it-"+id)?.closest("section");if(sec){const g=x.g;sec.querySelector("h2 small").textContent=g.i.filter(r=>st[r[0]]?.status==="received").length+"/"+g.i.length}totals()}
-function totals(){const live=ALL.filter(x=>x.g.k!=="later");const n=live.length;const c={received:0,short:0,damaged:0,inst:0};live.forEach(x=>{const s=st[x.id]?.status;if(c[s]!=null)c[s]++;if(st[x.id]?.inst)c.inst++});
+function totals(){const live=ALL.filter(x=>x.g.now);const n=live.length;const c={received:0,short:0,damaged:0,inst:0};live.forEach(x=>{const s=st[x.id]?.status;if(c[s]!=null)c[s]++;if(st[x.id]?.inst)c.inst++});
 $("#br").style.width=c.received/n*100+"%";$("#bs").style.width=c.short/n*100+"%";$("#bd").style.width=c.damaged/n*100+"%";
-$("#count").textContent=`${c.received} of ${n} received · ${c.inst} installed${c.short?` · ${c.short} short`:""}${c.damaged?` · ${c.damaged} damaged`:""}`;
+$("#count").textContent=`${c.received} of ${n} paid items received · ${c.inst} installed${c.short?` · ${c.short} short`:""}${c.damaged?` · ${c.damaged} damaged`:""}`;
 $("#wa").href="https://wa.me/?text="+encodeURIComponent(report())}
 function report(){const today=new Date().toLocaleDateString("en-ZA",{weekday:"short",day:"numeric",month:"short"});let out=[`HIP site deliveries – ${today}${nm.value.trim()?" – "+nm.value.trim():""}`];
 G.forEach(g=>{const rows=g.i.map(r=>BY[r[0]]).filter(x=>(st[x.id]?.status||st[x.id]?.note||st[x.id]?.inst)&&!st[x.id]?.pre);if(!rows.length)return;out.push("",g.t);rows.forEach(x=>{const r=st[x.id];out.push(`${r.status==="received"?"✔":r.status==="short"?"SHORT":r.status==="damaged"?"DAMAGED":"•"} ${x.trc}${x.ref?" "+x.ref:""} ${x.d} (${x.q})${r.inst?" · INSTALLED":""}${r.note?" – "+r.note:""}`)})});
