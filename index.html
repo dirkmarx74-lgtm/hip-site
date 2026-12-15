@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HIP site deliveries</title>
+<meta name="description" content="A phone checklist for ticking off electrical material as it arrives on a plant construction site. Each line shows its register ID, cable number, supplier and quantity, with big Received, Short and Damaged buttons and a note. Grouped by supplier and order package, with a progress count and a report that can be sent on WhatsApp. Like a delivery note or goods-received checklist.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f4f1,#121314);--card:light-dark(#fff,#1d1f21);--ink:light-dark(#16181a,#eceae4);--mute:light-dark(#5d6166,#a3a7ab);--line:light-dark(#dcdcd6,#33363a);--hv:#ffd21f;--hvInk:#16181a;--ok:#1f8a3b;--short:#c77700;--bad:#c62828}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Barlow,system-ui,sans-serif;overflow-x:clip;padding-bottom:96px}
+header{background:var(--hv);color:var(--hvInk);padding:18px 16px 14px;background-image:repeating-linear-gradient(135deg,transparent 0 22px,rgba(0,0,0,.06) 22px 44px)}
+h1{font:700 34px/1.05 "Barlow Condensed",sans-serif;margin:0 0 4px}
+header p{margin:0;font-size:15px}
+.bar{height:14px;background:rgba(0,0,0,.15);border-radius:7px;overflow:hidden;margin:12px 0 6px;display:flex}
+.bar i{display:block;height:100%}
+.bar .r{background:var(--ok)}.bar .s{background:var(--short)}.bar .d{background:var(--bad)}
+#count{font:600 18px "Barlow Condensed",sans-serif}
+.who{display:flex;gap:8px;align-items:center;margin-top:10px;font-size:15px}
+.who input{flex:1;max-width:220px}
+main{max-width:760px;margin:0 auto;padding:0 12px}
+#mode{margin:12px 0 0;padding:10px 12px;border-radius:8px;font-size:14px;background:var(--card);border:1px solid var(--line)}
+.filters{display:flex;gap:8px;margin:14px 0 4px;flex-wrap:wrap}
+.filters button{flex:1}
+button,input,textarea{font:inherit;font-size:16px}
+button{min-height:44px;border-radius:10px;border:2px solid var(--line);background:var(--card);color:var(--ink);font-weight:600;cursor:pointer;padding:0 12px}
+button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid #2b6be0;outline-offset:2px}
+.filters button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+section{margin:22px 0}
+h2{font:700 22px/1.1 "Barlow Condensed",sans-serif;margin:0;display:flex;justify-content:space-between;gap:8px}
+h2 small{font:600 15px Barlow,sans-serif;color:var(--mute);white-space:nowrap}
+.sub{color:var(--mute);font-size:14px;margin:2px 0 8px}
+.it{background:var(--card);border:1px solid var(--line);border-left:8px solid var(--line);border-radius:10px;padding:12px;margin:8px 0}
+.it[data-s=received]{border-left-color:var(--ok)}.it[data-s=short]{border-left-color:var(--short)}.it[data-s=damaged]{border-left-color:var(--bad)}
+.it.later{opacity:.75}
+.top{display:flex;gap:8px;flex-wrap:wrap;align-items:baseline}
+.tag{font:700 13px/1 Barlow,sans-serif;padding:4px 6px;border-radius:5px;background:var(--hv);color:var(--hvInk)}
+.ref{font-weight:700}
+.desc{margin:4px 0 2px;font-size:17px}
+.qty{font:700 20px "Barlow Condensed",sans-serif}
+.hint{font-size:14px;color:var(--short);margin-top:2px}
+.btns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.btns button{min-height:56px;font-size:17px}
+.btns button.on[data-v=received]{background:var(--ok);border-color:var(--ok);color:#fff}
+.btns button.on[data-v=short]{background:var(--short);border-color:var(--short);color:#fff}
+.btns button.on[data-v=damaged]{background:var(--bad);border-color:var(--bad);color:#fff}
+details{margin-top:8px}
+summary{cursor:pointer;color:var(--mute);font-size:15px;min-height:32px;display:flex;align-items:center}
+textarea{width:100%;min-height:64px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:8px}
+input[type=text]{min-height:40px;border-radius:8px;border:1px solid rgba(0,0,0,.3);padding:0 10px;background:#fff;color:#16181a}
+.stamp{font-size:13px;color:var(--mute);margin-top:6px}
+footer{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:10px 12px calc(10px + env(safe-area-inset-bottom));display:flex;gap:8px;justify-content:center}
+footer a,footer button{flex:1;max-width:360px;display:inline-flex;align-items:center;justify-content:center;min-height:52px;border-radius:10px;font-weight:700;text-decoration:none}
+footer a{background:#1f8a3b;color:#fff}
+#toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:8px;font-size:14px;display:none}
+.foot{color:var(--mute);font-size:13px;margin:24px 0}
+</style>
+</head>
+<body>
+<header>
+<h1>HIP site deliveries</h1>
+<p>HIP semi-coke plant, Witbank. Tick each item as it arrives. Check the cable number on every cut.</p>
+<div class="bar" aria-hidden="true"><i class="r" id="br"></i><i class="s" id="bs"></i><i class="d" id="bd"></i></div>
+<div id="count">Loading…</div>
+<div class="who"><label for="name">Checked by</label><input type="text" id="name" placeholder="Your name" autocomplete="name"></div>
+</header>
+<main>
+<div id="mode">Your ticks stay saved on this phone. When done, tap <b>Send to Dirk on WhatsApp</b>. Send photos of delivery notes and of anything short or damaged in the same chat.</div>
+<div class="filters" role="group" aria-label="Show">
+<button type="button" data-f="now" aria-pressed="true">Expected now</button>
+<button type="button" data-f="open" aria-pressed="false">Still open</button>
+<button type="button" data-f="all" aria-pressed="false">Everything</button>
+</div>
+<div id="list"></div>
+<p class="foot">Source: traceability register AUR-HIP-PM-TRC-001 Rev C, Site Issue Sheets SIS-001 to SIS-004, ACDC CMR002-69825 and Electrocam INVEC3612. Aurevance for Carbon &amp; Mineral Resources. Questions: Dirk Marx.</p>
+</main>
+<footer>
+<a id="wa" href="https://wa.me/" target="_blank" rel="noopener">Send to Dirk on WhatsApp</a>
+<button type="button" id="copy">Copy report</button>
+</footer>
+<div id="toast" role="status"></div>
+<script>
+{
+const G=[
+{k:"acdc1",now:1,t:"Package 1 · ACDC 69825 Part 1",s:"Paid. Collected Tue 15 Dec. Earth tags are back-ordered.",i:[
+["A01","T002","P-706","4C × 16 mm² SWA, one length, LVDB01 → LVDB02 (WTP feeder)","30 m"],
+["A02","T002","P-706","16 mm² G/Y earth wire","6 × 5 m","ACDC says it may come as one full 30 m length"],
+["A03","T065","","Gland size 0 (20s), metal, for SWA","60"],
+["A04","T065","","Rubber shroud size 0","60"],
+["A05","T065","","Earth tag 20 mm (for size 0 glands)","60","Back-ordered"],
+["A06","T065","","Gland size 2, metal, for SWA","4"],
+["A07","T065","","Rubber shroud size 2","4"],
+["A08","T065","","Earth tag 20 mm (for size 2 glands)","4","Back-ordered"],
+["A09","T065","","Gland size 3, metal, for SWA","6"],
+["A10","T065","","Rubber shroud size 3","6"],
+["A11","T065","","Earth tag 25 mm","6","Back-ordered"],
+["A12","T065","","Gland size 4, metal, for SWA","2"],
+["A13","T065","","Rubber shroud size 4","2"],
+["A14","T065","","Earth tag 32 mm","2","Back-ordered"],
+["A15","T065","","Ring lug 35 mm² × M10, non-insulated","1 pack of 10"],
+["A16","T065","","Ring lug 16 mm² × M8, non-insulated","2 packs of 10"],
+["A17","T065","","Bootlace ferrules 1.5 mm² black","1 pack of 100"],
+["A18","T065","","Bootlace ferrules 2.5 mm² grey","1 pack of 100"],
+["A19","T065","","Bootlace ferrules 6 mm² green","1 pack of 100"]]},
+{k:"ec1",now:1,t:"Package 1 · Electrocam INVEC3612 – cables",s:"Paid 14 Dec. Delivered to site by Electrocam.",i:[
+["E01","T010","P-111","4C × 35 mm² SWA, MCC way 11 → LVDB01 main feeder","8 m"],
+["E02","T010","P-111","16 mm² G/Y earth wire with P-111","8 m"],
+["E03","T040","P-107","4C × 16 mm² SWA, MCC way 7 → ESP cabinet","12 m"],
+["E04","T030","P-901","4C × 2.5 mm² SWA, screen motor 1","39 m"],
+["E05","T030","P-902","4C × 2.5 mm² SWA, screen motor 2","39 m"],
+["E06","T030","P-903","4C × 2.5 mm² SWA, conveyor motor","23 m"],
+["E07","T041","P-906","3C × 1.5 mm² SWA, console 4KP → O2 analyser","37 m"],
+["E08","T064","","Cable ties","2 packs"],
+["E09","T064","","Galvanised cable tray","1.2 m"]]},
+{k:"ec2",now:1,t:"Package 1 · Electrocam INVEC3612 – breakers",s:"Paid 14 Dec. Due on site Thu 17 Dec.",i:[
+["E10","T005","LVDB02 CCT 3","RCBO 16 A, 30 mA (oxidiser, WTP DB)","1"],
+["E11","T011","MCC way 11","Breaker 100 A 3P C120N (MCC way for LVDB01)","1","Check it fits the MCC row"],
+["E12","T012","LVDB01 Q0","Main switch / isolator 100 A 4P","1"],
+["E13","T013","LVDB01 Q1","RCCB 63 A 4P 30 mA","1"],
+["E14","T014","LVDB01 C7–C14","MCB 20 A 1P","5","3 more ways re-use existing C20 MCBs"],
+["E15","T015","LVDB01","Blanking strip","1"]]},
+{k:"ex",now:1,t:"Package 1 · Electrocam EC04958 – Ex glands",s:"Paid 11 Dec. For gas booster motors 1M and 3M.",i:[
+["X01","T046","Booster 1M/3M","Ex d compression gland size 3","2","Check motor thread is M50 before fitting"],
+["X02","T046","Booster 1M/3M","PVC shroud size 3","2"],
+["X03","T046","Booster 1M/3M","Reducer M50 → M32","2"]]},
+{k:"p2",now:0,t:"Package 2 · ACDC 69823 – earthing and bonding",s:"Paid Tue 15 Dec. Collection date to be confirmed by ACDC.",i:[
+["B01","T050","E-103","Exothermic weld metal CU65","4 boxes of 10"],
+["B02","T050","E-103","Exothermic weld metal CU90","4 boxes of 10"],
+["B03","T050","E-103","Tee mould 50 mm²","1"],
+["B04","T050","E-103","Tee mould 70 mm²","1"],
+["B05","T050","E-103","Handle clamp","1"],
+["B06","T050","E-103","Exothermic tool kit","1"],
+["B07","T051","E-103","Anti-seize paste","1"],
+["B08","T051","MET link","70 mm² G/Y earth wire","30 m"],
+["B09","T051","Bonding","35 mm² G/Y earth wire (first part)","100 m"],
+["B10","T051","","Ferrules 35 mm², non-insulated","8 packs of 10"],
+["B11","T051","","Ferrules 70 mm², non-insulated","2 packs of 5"],
+["B12","T051","","Ferrules 50 mm², non-insulated","6 packs of 5"]]},
+{k:"p3",now:0,t:"Package 3 · ACDC 69823 – detarrer earth electrode",s:"Paid Wed 16 Dec, after the soil test. Dirk confirms the rod count first.",i:[
+["C01","T053","E-103 ESP","50 mm² bare copper","60 m"],
+["C02","T053","E-103 ESP","Earth rod 1.5 m × M16, copper","12"],
+["C03","T053","E-103 ESP","Rod coupling","20"],
+["C04","T053","E-103 ESP","Driving cap","20"],
+["C05","T053","E-103 ESP","Clamp 70 mm","8"],
+["C06","T053","E-103 ESP","Access chamber 400 × 400 × 400","3"],
+["C07","T053","E-103 ESP","Chamber cover, grey, closed","3"],
+["C08","T053","E-103 ESP","Conductive earthing compound, 25 kg bag","6"]]},
+{k:"p4",now:0,t:"Package 4 · Electrocam EC04942 / EC04943",s:"Paid in the week of 4 Jan 2027.",i:[
+["D01","T033","Pkg 3 starters","Motor protection breaker (MPCB) 6–10 A","3"],
+["D02","T033","Pkg 3 starters","Contactor 3P 9 A, 230 V coil","3"],
+["D03","T033","Pkg 3 starters","Control MCB 6 A 1P with terminals","1"],
+["D04","T034","Conveyor / screen","Start/stop push-button station IP65","2"],
+["D05","T034","Conveyor","Pull-wire emergency stop switch IP65","2"],
+["D06","T032","Screen motors","Flexible cable H07RN-F 4G2.5","10 m","Electrocam warehouse closed – January"],
+["D07","T045","ESP doors","Limit switch IP66, roller lever","4"],
+["D08","T045","ESP","Sign \"Danger – high voltage\"","6"]]},
+{k:"later",now:0,t:"Later · still to be priced",s:"Not ordered yet. Listed so nothing is missed.",i:[
+["L01","T066","C-204","10C × 1.5 mm² SWA, pull-wire loop scraper/pusher","43 m","Not ordered yet"],
+["L02","T066","C-206a","10C × 1.5 mm² SWA, MCC 1KP → JB-PC conveyor","23 m","Not ordered yet"],
+["L03","T066","C-206b","10C × 1.5 mm² SWA, MCC 1KP → JB-VF screen","39 m","Not ordered yet"],
+["L04","T052","Bonding","35 mm² G/Y earth wire (balance)","200 m","Not ordered yet"]]}
+];
+const ALL=[];G.forEach(g=>g.i.forEach(r=>ALL.push({g,id:r[0],trc:r[1],ref:r[2],d:r[3],q:r[4],h:r[5]||""})));
+const BY=Object.fromEntries(ALL.map(x=>[x.id,x]));
+const LS="hip-deliveries-v1";
+let st={};try{st=JSON.parse(localStorage.getItem(LS)||"{}")}catch(e){}
+let filter="now";
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const LBL={received:"Received",short:"Short",damaged:"Damaged"};
+const nm=$("#name");try{nm.value=localStorage.getItem(LS+"-name")||""}catch(e){}
+nm.addEventListener("change",()=>{try{localStorage.setItem(LS+"-name",nm.value.trim())}catch(e){}});
+function saveLocal(){try{localStorage.setItem(LS,JSON.stringify(st))}catch(e){}}
+function fmt(iso){if(!iso)return"";const d=new Date(iso);return d.toLocaleString("en-ZA",{weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}
+function toast(m){const t=$("#toast");t.textContent=m;t.style.display="block";clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display="none",2500)}
+function visible(x){const s=st[x.id]?.status;if(filter==="all")return true;if(filter==="open")return s!=="received";return x.g.now}
+function itemHtml(x){const r=st[x.id]||{};return `<div class="it${x.g.k==="later"?" later":""}" id="it-${x.id}" data-s="${esc(r.status||"")}">
+<div class="top"><span class="tag">${x.trc}</span>${x.ref?`<span class="ref">${esc(x.ref)}</span>`:""}<span class="qty">${esc(x.q)}</span></div>
+<div class="desc">${esc(x.d)}</div>${x.h?`<div class="hint">${esc(x.h)}</div>`:""}
+<div class="btns">${["received","short","damaged"].map(v=>`<button type="button" data-id="${x.id}" data-v="${v}" class="${r.status===v?"on":""}" aria-pressed="${r.status===v}">${LBL[v]}</button>`).join("")}</div>
+<details${r.note||r.status==="short"||r.status==="damaged"?" open":""}><summary>Add a note</summary>
+<textarea data-note="${x.id}" placeholder="e.g. only 25 m, wrong size, label missing">${esc(r.note||"")}</textarea>
+</details>
+<div class="stamp">${r.at?`${esc(LBL[r.status]||"Note")} · ${esc(fmt(r.at))}${r.by?" · "+esc(r.by):""}`:""}</div></div>`}
+function render(){const list=$("#list");list.innerHTML=G.map(g=>{const its=g.i.map(r=>BY[r[0]]).filter(visible);if(!its.length)return"";const done=g.i.filter(r=>st[r[0]]?.status==="received").length;
+return `<section><h2>${esc(g.t)}<small>${done}/${g.i.length}</small></h2><p class="sub">${esc(g.s)}</p>${its.map(itemHtml).join("")}</section>`}).join("")||`<p>Nothing open here.</p>`;totals()}
+function patch(id){const el=document.getElementById("it-"+id);if(!el)return render();const x=BY[id],r=st[id]||{};
+if(document.activeElement&&el.contains(document.activeElement)&&document.activeElement.tagName==="TEXTAREA"){el.dataset.s=r.status||"";el.querySelectorAll(".btns button").forEach(b=>{const on=r.status===b.dataset.v;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on)});el.querySelector(".stamp").innerHTML=r.at?`${esc(LBL[r.status]||"Note")} · ${esc(fmt(r.at))}${r.by?" · "+esc(r.by):""}`:"";}
+else{const t=document.createElement("div");t.innerHTML=itemHtml(x);el.replaceWith(t.firstElementChild)}
+const sec=document.getElementById("it-"+id)?.closest("section");if(sec){const g=x.g;sec.querySelector("h2 small").textContent=g.i.filter(r=>st[r[0]]?.status==="received").length+"/"+g.i.length}totals()}
+function totals(){const live=ALL.filter(x=>x.g.k!=="later");const n=live.length;const c={received:0,short:0,damaged:0};live.forEach(x=>{const s=st[x.id]?.status;if(c[s]!=null)c[s]++});
+$("#br").style.width=c.received/n*100+"%";$("#bs").style.width=c.short/n*100+"%";$("#bd").style.width=c.damaged/n*100+"%";
+$("#count").textContent=`${c.received} of ${n} received${c.short?` · ${c.short} short`:""}${c.damaged?` · ${c.damaged} damaged`:""}`;
+$("#wa").href="https://wa.me/?text="+encodeURIComponent(report())}
+function report(){const today=new Date().toLocaleDateString("en-ZA",{weekday:"short",day:"numeric",month:"short"});let out=[`HIP site deliveries – ${today}${nm.value.trim()?" – "+nm.value.trim():""}`];
+G.forEach(g=>{const rows=g.i.map(r=>BY[r[0]]).filter(x=>st[x.id]?.status||st[x.id]?.note);if(!rows.length)return;out.push("",g.t);rows.forEach(x=>{const r=st[x.id];out.push(`${r.status==="received"?"✔":r.status==="short"?"SHORT":r.status==="damaged"?"DAMAGED":"•"} ${x.trc}${x.ref?" "+x.ref:""} ${x.d} (${x.q})${r.note?" – "+r.note:""}`)})});
+if(out.length===1)out.push("Nothing ticked yet.");return out.join("\n")}
+async function put(id,ch){const prev=st[id]||{};const r=Object.assign({},prev,ch,{id,trc:BY[id].trc,ref:BY[id].ref,item:BY[id].d,qty:BY[id].q,by:nm.value.trim(),at:new Date().toISOString()});st[id]=r;saveLocal();patch(id);
+}
+document.addEventListener("click",e=>{const b=e.target.closest(".btns button");if(b){const id=b.dataset.id,v=b.dataset.v;const cur=st[id]?.status;put(id,{status:cur===v?"":v});if(navigator.vibrate)try{navigator.vibrate(15)}catch(_){}}
+const f=e.target.closest(".filters button");if(f){filter=f.dataset.f;document.querySelectorAll(".filters button").forEach(x=>x.setAttribute("aria-pressed",x===f));render()}});
+const nt={};document.addEventListener("input",e=>{const id=e.target.dataset.note;if(!id)return;clearTimeout(nt[id]);nt[id]=setTimeout(()=>{if((st[id]?.note||"")!==e.target.value)put(id,{note:e.target.value})},900)});
+$("#copy").addEventListener("click",async()=>{try{await navigator.clipboard.writeText(report());toast("Report copied")}catch(e){toast("Copy not allowed here")}});
+render();
+
+}
+</script>
+</body>
+</html>
