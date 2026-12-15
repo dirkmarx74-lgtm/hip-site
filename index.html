@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>HIP site deliveries</title>
+<title>HIP site</title>
 <meta name="description" content="A phone checklist for ticking off electrical material as it arrives on a plant construction site. Each line shows its register ID, cable number, supplier and quantity, with big Received, Short and Damaged buttons and a note. Grouped by supplier and order package, with a progress count and a report that can be sent on WhatsApp. Like a delivery note or goods-received checklist.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
@@ -11,6 +11,7 @@
 :root{color-scheme:light dark;--bg:light-dark(#f4f4f1,#121314);--card:light-dark(#fff,#1d1f21);--ink:light-dark(#16181a,#eceae4);--mute:light-dark(#5d6166,#a3a7ab);--line:light-dark(#dcdcd6,#33363a);--hv:#ffd21f;--hvInk:#16181a;--ok:#1f8a3b;--short:#c77700;--bad:#c62828}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Barlow,system-ui,sans-serif;overflow-x:clip;padding-bottom:96px}
 header{background:var(--hv);color:var(--hvInk);padding:18px 16px 14px;background-image:repeating-linear-gradient(135deg,transparent 0 22px,rgba(0,0,0,.06) 22px 44px)}
 h1{font:700 34px/1.05 "Barlow Condensed",sans-serif;margin:0 0 4px}
@@ -60,26 +61,38 @@ footer a{background:#1f8a3b;color:#fff}
 #toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:8px;font-size:14px;display:none}
 .foot{color:var(--mute);font-size:13px;margin:24px 0}
 .sync{font-size:13px;margin:6px 0 10px;padding:6px 10px;border-radius:8px;background:#eef6ee;color:#1d5c2a}.sync.wait{background:#fff4e0;color:#8a5200}
+.tabs{display:flex;gap:6px;margin:8px 0 10px}.tabs button{flex:1;min-height:44px;background:rgba(255,255,255,.55);border-color:rgba(0,0,0,.25);color:#16181a}.tabs button[aria-selected=true]{background:#16181a;color:#ffd21f;border-color:#16181a}
+.wk .st{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}.wk .st button.on[data-v=done]{background:var(--ok);border-color:var(--ok);color:#fff}.wk .st button.on[data-v=busy]{background:#2b4fb5;border-color:#2b4fb5;color:#fff}.wk .st button.on[data-v=blocked]{background:var(--bad);border-color:var(--bad);color:#fff}
+.dont{font-size:14px;color:var(--bad);font-weight:600;margin-top:4px}.photo{display:inline-flex;align-items:center;margin-top:8px;font-size:15px;color:#1f8a3b;font-weight:700;text-decoration:none;min-height:36px}
+.qc input[type=search]{width:100%;min-height:44px;border-radius:10px;border:1px solid var(--line);padding:0 12px;background:var(--card);color:var(--ink)}
+.cab summary{font-size:16px;color:var(--ink);gap:8px;flex-wrap:wrap}.cab .pill{font-size:12px;font-weight:700;padding:2px 6px;border-radius:4px;background:var(--line)}.cab .pill.ok{background:var(--ok);color:#fff}.cab .pill.bad{background:var(--bad);color:#fff}
+.chk{border-top:1px solid var(--line);padding:8px 0}.chk .lab{font-size:15px}.chk .r{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:6px}.chk .r button{min-height:44px}.chk .r button.on[data-v=OK]{background:var(--ok);border-color:var(--ok);color:#fff}.chk .r button.on[data-v=Fail]{background:var(--bad);border-color:var(--bad);color:#fff}.chk .r button.on[data-v="N/A"]{background:var(--mute);color:#fff}
+.chk input[type=text]{width:100%;margin-top:6px;border:1px solid var(--line)}
 </style>
 </head>
 <body>
 <header>
-<h1>HIP site deliveries</h1>
-<p>HIP semi-coke plant, Witbank. Tick each item when it arrives, then again when it is installed. Check the cable number on every cut.</p>
+<h1>HIP site</h1>
+<nav class="tabs" role="tablist"><button type="button" data-tab="del" aria-selected="true">Deliveries</button><button type="button" data-tab="work" aria-selected="false">Today's work</button><button type="button" data-tab="qcp" aria-selected="false">QCP</button></nav>
+<div id="delhead"><p>HIP semi-coke plant, Witbank. Tick each item when it arrives, then again when it is installed. Check the cable number on every cut.</p>
 <div class="bar" aria-hidden="true"><i class="r" id="br"></i><i class="s" id="bs"></i><i class="d" id="bd"></i></div>
-<div id="count">Loading…</div>
+<div id="count">Loading…</div></div>
 <div class="who"><label for="name">Checked by</label><input type="text" id="name" placeholder="Your name" autocomplete="name"></div>
 </header>
 <main>
+<p id="sync" class="sync" role="status"></p>
+<div id="t-del">
 <div id="mode">Only groups marked PAID are on their way. The ACDC order on this morning's invoice is already ticked. Every tick goes straight to Dirk (saved on the phone if there is no signal). Still send photos of delivery notes and of anything short or damaged on WhatsApp.</div>
 <div class="filters" role="group" aria-label="Show">
 <button type="button" data-f="recv" aria-pressed="true">To receive</button>
 <button type="button" data-f="inst" aria-pressed="false">To install</button>
 <button type="button" data-f="all" aria-pressed="false">Everything</button>
 </div>
-<p id="sync" class="sync" role="status"></p>
 <div id="list"></div>
 <p class="foot">Source: traceability register AUR-HIP-PM-TRC-001 Rev C, Site Issue Sheets SIS-001 to SIS-004, ACDC CMR002-69825 and Electrocam INVEC3612. Aurevance for Carbon &amp; Mineral Resources. Questions: Dirk Marx.</p>
+</div>
+<div id="t-work" hidden></div>
+<div id="t-qcp" hidden></div>
 </main>
 <footer>
 <a id="wa" href="https://wa.me/" target="_blank" rel="noopener">Backup: send on WhatsApp</a>
@@ -184,9 +197,10 @@ let dev="";try{dev=localStorage.getItem(LS+"-dev")||"";if(!dev){dev="ph-"+Math.r
 function saveQ(){try{localStorage.setItem(QK,JSON.stringify(q))}catch(e){}}
 function showSync(t){const el=$("#sync");if(!el)return;if(t){el.textContent=t;el.className="sync wait";return}
 el.textContent=q.length?`${q.length} tick${q.length>1?"s":""} waiting – will send when there is signal`:"Every tick goes straight to Dirk ✓";el.className="sync"+(q.length?" wait":"")}
-let busy=false;async function flush(){if(busy||!q.length||API.startsWith("__"))return showSync();busy=true;const batch=q.slice(0,50);
-try{const res=await fetch(API,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({type:"delivery",items:batch})});const j=await res.json();
-if(j.ok){q=q.slice(batch.length);saveQ()}}catch(e){}busy=false;showSync();if(q.length&&navigator.onLine!==false)setTimeout(flush,30000)}
+let busy=false;async function flush(){if(busy||!q.length||API.startsWith("__"))return showSync();busy=true;const ty=q[0].type||"delivery";const batch=q.filter(x=>(x.type||"delivery")===ty).slice(0,50);
+try{const res=await fetch(API,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({type:ty,items:batch})});const j=await res.json();
+if(j.ok){q=q.filter(x=>!batch.includes(x));saveQ();busy=false;if(q.length)return flush()}}catch(e){}busy=false;showSync();if(q.length&&navigator.onLine!==false)setTimeout(flush,30000)}
+window.HIP={post(type,item){q.push(Object.assign({type},item,{device:dev,at:new Date().toISOString()}));saveQ();showSync();flush()},name:()=>nm.value.trim()};
 window.addEventListener("online",flush);document.addEventListener("visibilitychange",()=>{if(!document.hidden)flush()});
 function saveLocal(){try{localStorage.setItem(LS,JSON.stringify(st))}catch(e){}}
 function fmt(iso){if(!iso)return"";const d=new Date(iso);return d.toLocaleString("en-ZA",{weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}
@@ -215,7 +229,7 @@ function report(){const today=new Date().toLocaleDateString("en-ZA",{weekday:"sh
 G.forEach(g=>{const rows=g.i.map(r=>BY[r[0]]).filter(x=>(st[x.id]?.status||st[x.id]?.note||st[x.id]?.inst)&&!st[x.id]?.pre);if(!rows.length)return;out.push("",g.t);rows.forEach(x=>{const r=st[x.id];out.push(`${r.status==="received"?"✔":r.status==="short"?"SHORT":r.status==="damaged"?"DAMAGED":"•"} ${x.trc}${x.ref?" "+x.ref:""} ${x.d} (${x.q})${r.inst?" · INSTALLED":""}${r.note?" – "+r.note:""}`)})});
 if(out.length===1)out.push("Nothing ticked yet.");return out.join("\n")}
 async function put(id,ch){const prev=st[id]||{};const r=Object.assign({},prev,ch,{id,trc:BY[id].trc,ref:BY[id].ref,item:BY[id].d,qty:BY[id].q,by:nm.value.trim()||prev.by||"",at:new Date().toISOString(),pre:false});st[id]=r;saveLocal();patch(id);
-q.push({line:id,trc:r.trc,item:r.item+" ("+r.qty+")",status:r.status||"",inst:!!r.inst,note:r.note||"",name:r.by,at:r.at,device:dev});saveQ();showSync();flush();
+q.push({type:"delivery",line:id,trc:r.trc,item:r.item+" ("+r.qty+")",status:r.status||"",inst:!!r.inst,note:r.note||"",name:r.by,at:r.at,device:dev});saveQ();showSync();flush();
 }
 document.addEventListener("click",e=>{const b=e.target.closest(".btns button,button.inst");if(b){const id=b.dataset.id,v=b.dataset.v;if(v==="inst")put(id,{inst:!st[id]?.inst});else{const cur=st[id]?.status;put(id,{status:cur===v?"":v})}if(navigator.vibrate)try{navigator.vibrate(15)}catch(_){}}
 const f=e.target.closest(".filters button");if(f){filter=f.dataset.f;document.querySelectorAll(".filters button").forEach(x=>x.setAttribute("aria-pressed",x===f));render()}});
@@ -223,6 +237,45 @@ const nt={};document.addEventListener("input",e=>{const id=e.target.dataset.note
 $("#copy").addEventListener("click",async()=>{try{await navigator.clipboard.writeText(report());toast("Report copied")}catch(e){toast("Copy not allowed here")}});
 render();showSync();flush();
 
+}
+</script>
+<script>
+{
+const API_=window.HIP;const $=s=>document.querySelector(s);const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const T=[["1.4", "MCC 1KP", "Check every MCC way against cable schedule Rev H", "Use Rev H (site folder 03), not Rev D. Write down any way that does not match.", ""], ["1.5", "MCC 1KP", "Tighten all terminations; earth connected at both ends", "Send a photo of each section when done.", ""], ["1.6", "All cables", "Label every cable at both ends with its cable number", "Use the number from Rev H, e.g. P-101 – not the equipment name. Check the tar 1 and 2 labels.", ""], ["1.7", "MCC 1KP", "Fit the Perspex covers over exposed live parts", "As soon as the laser-cut covers arrive.", ""], ["2.1", "2KP / 3KP", "Blowers and gas boosters: check terminal boxes and VSD outputs", "Ex glands for 1M/3M are on order (EC04958).", "Do NOT connect the Ex compressor boxes. No testing or switching on before Dirk says OK."], ["2.2", "Pumps 5M–10M, tar pumps", "Check pump terminal boxes; set tar pump overloads to 11.2 A", "Send a photo of each overload dial after setting.", ""], ["2.3", "4KP drives 11M–14M", "Check terminal boxes of scraper, pusher, winch and hydraulic pump", "Send photos and say which motor each photo is.", ""], ["2.4", "Motors", "Mark isolator positions and fit brackets", "Isolators themselves come later.", ""], ["3.1", "LVDB02 (WTP-DB)", "Blank off the 2 open gland holes at the WTP", "Photo when done.", "Do not switch on."], ["3.2", "P-706", "Lay and terminate P-706 (4C × 16 SWA) LVDB01 → LVDB02", "Material from ACDC is on site (30 m coil). Label P-706 at both ends.", "Do NOT switch on – Dirk confirms first."], ["3.3", "P-702 / P-703", "Keep P-702 and P-703 spaced on the tray at the WTP", "Photo of the tray.", "Do not switch on."], ["4.1", "P-704", "Oxidiser cable P-704: confirm cable size used and LVDB02 circuit", "Photo of the cable print and the breaker.", "Do not switch on."], ["8.1", "Lighting", "Mount light fittings already on site", "Earth connected, no taped joints.", "Do not switch on."]],W=[["2.5", "Motor isolators and E-stops"], ["4.2", "P-603 burner LCP cable"], ["5.3", "Conveyor/screen starters and pull-wires"], ["6.2", "ESP earthing"], ["6.3", "ESP heater supply and multicore"], ["6.4", "ESP control cables and O2 analyser"], ["7.4", "Earth electrodes, bonding, lightning protection"], ["8.2", "Lighting cables"], ["8.3", "Sockets"]],CAB=[["P-001", "Plant Main Panel", "1KP", "1KP incomer – main LV panel", "", 0], ["P-002", "Plant Main Panel", "2KP", "2KP incomer (Compressor 1 / Blower 1 VSDs)", "", 0], ["P-003", "Plant Main Panel", "3KP", "3KP incomer (Compressor 2 / Blower 2 VSDs)", "", 0], ["P-101", "1KP", "5M", "Phenolic (acid) water pump", "", 1], ["P-102", "1KP", "6M", "Phenolic (acid) water pump", "", 1], ["P-103", "1KP", "7M", "Circulating pump", "", 1], ["P-104", "1KP", "8M", "Circulating pump", "", 1], ["P-105", "1KP", "8M (sic) – 9M?", "Soft water pump No. 1", "", 1], ["P-106", "1KP", "10M", "Soft water pump No. 2", "", 1], ["P-107", "1KP", "ESP-1", "ESP constant-current cabinet supply (T/R 380 V 2-ph, 39 A, 15 kW)", "", 0], ["P-109", "1KP", "4KP", "Console (control panel) power supply", "", 0], ["P-110", "1KP", "5KP", "5KP tar pump panel – direct from MCC way 10 (tar panel moved from way ", "", 0], ["P-111", "1KP", "LVDB01 (AUX-DB)", "LVDB01 Semi Coke Plant (replaces AUX-DB / SDB-01) – lighting, small po", "", 0], ["P-201", "2KP", "1M", "Gas booster 1M (duty) 37 kW Ex motor via VSD", "", 1], ["P-202", "2KP", "2M", "Blower No. 1 (via VSD UF1)", "", 1], ["P-301", "3KP", "3M", "Gas booster 2 / 3M (standby) 37 kW Ex motor via VSD", "", 1], ["P-302", "3KP", "4M", "Blower No. 2 (via VSD UF1)", "", 1], ["P-401", "4KP", "11M", "Scraper conveyor (speed-controlled, JD1A)", "", 1], ["P-402", "4KP", "12M", "Pushing machine (speed-controlled, JD1A)", "", 1], ["P-403", "4KP", "13M", "Hoist climbing ladder (winch) – reversing", "", 1], ["P-404", "4KP", "14M", "Hydraulic pump", "", 1], ["P-501", "5KP", "8M", "Tar pump", "", 1], ["P-502", "5KP", "10M", "Tar pump", "", 1], ["P-603", "AUX-DB", "Burner/SSO", "Burner LCP 1091 panel supply (QA1 16 A, 230 V)", "", 0], ["P-604", "AUX-DB", "LTG", "Lighting LT1 – ground, under control room, +6.5, stairs 1–5", "", 0], ["P-701", "ESP control cabinet", "ESP-TX", "ESP cabinet to T/R set (2-ph 380 V, 39 A)", "", 0], ["P-702", "LVDB02 (WTP-DB)", "WTP", "Water treatment plant supply 1 of 2", "", 0], ["P-703", "LVDB02 (WTP-DB)", "WTP", "Water treatment plant supply 2 of 2", "", 0], ["P-704", "LVDB02 (WTP-DB)", "OXID", "Oxidiser supply", "", 0], ["P-805", "AUX-DB", "Q-LT2", "Lighting LT2 – +11.3, +16.8, +21.0, stairs 6–10", "", 0], ["P-806", "AUX-DB", "Q-LT3", "Lighting LT3 – control room, +3.0, WTP, oxidiser, ESP & booster (Ex)", "", 0], ["P-807", "AUX-DB", "Q-LT4", "Floodlights 15 x 50 W via photocell contactor", "", 0], ["P-808", "AUX-DB", "Q-P1", "Socket outlets – ground level & +11.3", "", 0], ["P-809", "AUX-DB", "Q-P2", "Socket outlets – ESP platform / booster house (Ex where zoned)", "", 0], ["P-901", "New starter at MCC 1KP (E-111)", "Screen M1", "Vibrating screen WZS-1224 motor 1 – YZO-50-6 3.7 kW 380 V IP55 (new, 1", "", 1], ["P-902", "New starter at MCC 1KP (E-111)", "Screen M2", "Vibrating screen WZS-1224 motor 2 – 3.7 kW (both motors start/stop tog", "", 1], ["P-903", "New starter at MCC 1KP (E-111)", "Conveyor", "Conveyor drive HMS100L2-4 3 kW 400 V Y 6.0 A IE3 (new, 16 Oct)", "", 1], ["P-906", "Console 4KP", "O2 analyser", "O2 analyser at ESP inlet – 230 V supply", "", 0], ["P-810", "LVDB01 (AUX-DB)", "Floods F16–F18", "Area floods F16–F18 (3 x 200 W LED, ACDC FL-200W-CW) on structure EL +", "", 0], ["P-811", "LVDB01 (AUX-DB)", "Floods F19–F21", "Area floods F19–F21 (3 x 200 W LED, ACDC FL-200W-CW) on structure EL +", "", 0], ["P-706", "LVDB01 (AUX-DB)", "LVDB02 (WTP-DB)", "LVDB02 (WTP-DB) feeder: WTP panels 2 x 32 A, oxidiser, plugs and light", "", 0], ["P-812", "LVDB02 (WTP-DB)", "Plugs WTP", "Socket outlets – WTP area (2 x 16 A double, IP65)", "", 0], ["P-813", "LVDB02 (WTP-DB)", "Lights WTP", "Lighting – WTP and oxidiser area (3 x VP LED)", "", 0], ["C-001", "2KP", "4KP", "Blower No.1 (2M) running – release compressor interlock", "", 0], ["C-002", "3KP", "4KP", "Blower No.2 (4M) running – release compressor interlock", "", 0], ["C-003", "2KP", "4KP", "Compressor No.1 (1M) instrument interlock", "", 0], ["C-004", "3KP", "4KP", "Compressor No.2 (3M) instrument interlock", "", 0], ["C-005", "1KP", "4KP", "Soft water pump No.1 remote control & indication", "", 0], ["C-006", "1KP", "4KP", "Soft water pump No.2 remote control & indication", "", 0], ["C-007", "4KP", "Winch", "Hoist climbing ladder (13M) limit switches", "", 0], ["C-008", "4KP", "Winch LCS", "Hoist climbing ladder (13M) remote control", "", 0], ["C-009", "4KP (JD1A)", "11M", "Scraper conveyor speed control", "", 0], ["C-010", "4KP (JD1A)", "12M", "Pushing machine speed control", "", 0], ["C-011", "4KP", "Coal feed valves", "Coal feeding valve solenoids (220 V AC)", "", 0], ["C-012", "4KP", "Coal feed valves", "Coal feeding valve position feedback to PLC", "", 0], ["C-013", "4KP", "Coal feed", "Coal feeding temperature permissive to PLC", "", 0], ["C-201", "ESP cabinet", "ESP T/R set", "T/R measuring V, I, O", "", 0], ["C-202", "ESP cabinet", "ESP / O2 analyser", "ESP interlocks: O2 trip, protection, maintenance stop, door/manhole + ", "", 0], ["C-203", "ESP cabinet", "ESP insulator box", "Insulator temperature sensor (2-wire)", "", 0], ["C-204", "4KP", "Scraper / pusher", "E-stop and pull-wire loop – scraper and pusher", "", 0], ["C-205", "4KP / new starter", "Elevator hopper", "Level sensor (paddle switch) – screen / existing bucket elevator filli", "", 0], ["C-206", "New starter at MCC 1KP (E-111)", "Screen / conveyor / elevator", "Sequence interlock, E-stops and pull-wires – existing elevator → scree", "", 0]],CK=[["label", "Cable number label fitted at both ends", 0], ["gland", "Gland, shroud and earth tag fitted; armour earthed both ends", 0], ["term", "Terminations tight, correct lugs/ferrules, no taped joints", 0], ["earth", "Earth continuity end to end", 1, "Ω, e.g. 0.2"], ["ir", "Insulation resistance at 500 V, each core to earth (min 1 MΩ)", 1, "lowest MΩ, e.g. 200"], ["photo", "Photo of both ends sent on WhatsApp", 0]],MCK=[["ol", "Overload set to motor nameplate current", 1, "set A / nameplate A"], ["rot", "Motor turns the right way (only after Dirk OK to switch on)", 0]];
+const LK="hip-site-v1";let S={work:{},qcp:{}};try{S=Object.assign(S,JSON.parse(localStorage.getItem(LK)||"{}"))}catch(e){}
+const save=()=>{try{localStorage.setItem(LK,JSON.stringify(S))}catch(e){}};
+const wa=t=>"https://wa.me/?text="+encodeURIComponent(t);
+const SL={done:"Done",busy:"Busy",blocked:"Stuck"};
+function today(){return new Date().toLocaleDateString("en-ZA",{weekday:"long",day:"numeric",month:"short"})}
+function work(){const el=$("#t-work");const n=T.filter(t=>S.work[t[0]]?.s==="done").length;
+el.innerHTML=`<div id="mode">Your tasks for ${esc(today())}. Tap Done, Busy or Stuck – it goes straight to Dirk. If you are stuck, write why. Send the photo on WhatsApp with the task number.</div><h2 style="margin-top:16px">To do <small>${n}/${T.length} done</small></h2>`+
+T.map(t=>{const r=S.work[t[0]]||{};return `<div class="it wk" data-s="${r.s==="done"?"received":r.s==="blocked"?"damaged":""}"><div class="top"><span class="tag">${t[0]}</span><span class="ref">${esc(t[1])}</span></div><div class="desc">${esc(t[2])}</div>${t[3]?`<div class="hint" style="color:var(--mute)">${esc(t[3])}</div>`:""}${t[4]?`<div class="dont">⚠ ${esc(t[4])}</div>`:""}
+<div class="st">${["done","busy","blocked"].map(v=>`<button type="button" data-w="${t[0]}" data-v="${v}" class="${r.s===v?"on":""}" aria-pressed="${r.s===v}">${SL[v]}</button>`).join("")}</div>
+<details${r.n||r.s==="blocked"?" open":""}><summary>Add a note</summary><textarea data-wn="${t[0]}" placeholder="What was done, or why you are stuck">${esc(r.n||"")}</textarea></details>
+<a class="photo" href="${wa("HIP task "+t[0]+" – "+t[2]+" – photo:")}" target="_blank" rel="noopener">📷 Send photo for ${t[0]} on WhatsApp</a>${r.at?`<div class="stamp">${esc(SL[r.s]||"Note")} · ${esc(new Date(r.at).toLocaleString("en-ZA",{weekday:"short",hour:"2-digit",minute:"2-digit"}))}</div>`:""}</div>`}).join("")+
+`<h2 style="margin-top:22px">Waiting for material – do not start</h2><p class="sub">${W.map(w=>`${w[0]} ${esc(w[1])}`).join(" · ")}</p>`}
+function putW(id,ch){const t=T.find(x=>x[0]===id);const r=Object.assign({},S.work[id],ch,{at:new Date().toISOString()});S.work[id]=r;save();
+API_.post("work",{id,task:t[2],done:r.s==="done",note:(r.s==="blocked"?"STUCK: ":r.s==="busy"?"BUSY: ":"")+(r.n||""),name:API_.name()});}
+const CH=c=>c[5]?CK.concat(MCK):CK;
+function cabState(c){const r=S.qcp[c[0]]||{};const ch=CH(c);const vals=ch.map(k=>r[k[0]]?.r);if(vals.includes("Fail"))return["bad","FAIL"];const d=vals.filter(Boolean).length;return d===ch.length?["ok","Done"]:d?["",d+"/"+ch.length]:["",""]}
+let qf="";
+function qcp(){const el=$("#t-qcp");const open=[...el.querySelectorAll("details.cab[open]")].map(d=>d.dataset.c);
+const list=CAB.filter(c=>!qf||(c.join(" ").toLowerCase().includes(qf)));
+el.innerHTML=`<div id="mode">QCP per cable and motor. Find the cable number, then tick each check. Put the meter reading in the box. Any Fail goes to Dirk at once. Nothing is switched on until Dirk signs off.</div>
+<div class="qc" style="margin:12px 0"><input type="search" id="qs" placeholder="Search cable or motor, e.g. P-706 or pump" value="${esc(qf)}" aria-label="Search cable or motor"></div>`+
+list.map(c=>{const r=S.qcp[c[0]]||{};const st=cabState(c);return `<details class="it cab" data-c="${c[0]}"${open.includes(c[0])?" open":""}><summary><span class="tag">${c[0]}</span><b>${esc(c[2])}</b><span style="color:var(--mute)">${esc(c[3])}</span>${st[1]?`<span class="pill ${st[0]}">${st[1]}</span>`:""}</summary>
+<div class="sub">From ${esc(c[1])} to ${esc(c[2])}${c[4]?" · "+esc(c[4]):""}</div>`+CH(c).map(k=>{const v=r[k[0]]||{};return `<div class="chk"><div class="lab">${esc(k[1])}</div><div class="r">${["OK","Fail","N/A"].map(x=>`<button type="button" data-q="${c[0]}" data-k="${k[0]}" data-v="${x}" class="${v.r===x?"on":""}" aria-pressed="${v.r===x}">${x}</button>`).join("")}</div>${k[2]?`<input type="text" inputmode="decimal" data-qv="${c[0]}|${k[0]}" placeholder="${esc(k[3])}" value="${esc(v.v||"")}" aria-label="${esc(k[1])} reading">`:""}</div>`}).join("")+
+`<a class="photo" href="${wa("HIP QCP "+c[0]+" ("+c[2]+") – photos:")}" target="_blank" rel="noopener">📷 Send photos for ${c[0]} on WhatsApp</a></details>`}).join("")}
+function putQ(ref,k,ch){const c=CAB.find(x=>x[0]===ref);const kk=CH(c).find(x=>x[0]===k);S.qcp[ref]=S.qcp[ref]||{};const v=Object.assign({},S.qcp[ref][k],ch);S.qcp[ref][k]=v;save();
+API_.post("qcp",{ref:ref+" "+c[2],check:kk[1],result:v.r||"",value:v.v||"",note:"",name:API_.name()});}
+document.addEventListener("click",e=>{const tb=e.target.closest(".tabs button");if(tb){const t=tb.dataset.tab;document.querySelectorAll(".tabs button").forEach(b=>b.setAttribute("aria-selected",b===tb));["del","work","qcp"].forEach(x=>$("#t-"+x).hidden=x!==t);$("#delhead").hidden=t!=="del";$("footer").hidden=t!=="del";if(t==="work")work();if(t==="qcp")qcp();try{localStorage.setItem(LK+"-tab",t)}catch(_){}return}
+const wb=e.target.closest("button[data-w]");if(wb){const id=wb.dataset.w,v=wb.dataset.v;putW(id,{s:S.work[id]?.s===v?"":v});work();return}
+const qb=e.target.closest("button[data-q]");if(qb){const v=qb.dataset.v;const cur=S.qcp[qb.dataset.q]?.[qb.dataset.k]?.r;putQ(qb.dataset.q,qb.dataset.k,{r:cur===v?"":v});qcp();}});
+const tm={};document.addEventListener("input",e=>{const t=e.target;if(t.id==="qs"){qf=t.value.trim().toLowerCase();clearTimeout(tm.qs);tm.qs=setTimeout(()=>{qcp();const i=$("#qs");i.focus();i.setSelectionRange(i.value.length,i.value.length)},250);return}
+if(t.dataset.wn){const id=t.dataset.wn;clearTimeout(tm[id]);tm[id]=setTimeout(()=>{S.work[id]=Object.assign({},S.work[id],{n:t.value});save();putW(id,{})},1200);return}
+if(t.dataset.qv){const [ref,k]=t.dataset.qv.split("|");clearTimeout(tm[t.dataset.qv]);tm[t.dataset.qv]=setTimeout(()=>putQ(ref,k,{v:t.value.trim()}),1200)}});
+let last="del";try{last=localStorage.getItem(LK+"-tab")||"del"}catch(_){}if(last!=="del")document.querySelector(`.tabs button[data-tab="${last}"]`)?.click();
 }
 </script>
 </body>
