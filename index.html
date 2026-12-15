@@ -59,6 +59,7 @@ footer a,footer button{flex:1;max-width:360px;display:inline-flex;align-items:ce
 footer a{background:#1f8a3b;color:#fff}
 #toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:8px;font-size:14px;display:none}
 .foot{color:var(--mute);font-size:13px;margin:24px 0}
+.sync{font-size:13px;margin:6px 0 10px;padding:6px 10px;border-radius:8px;background:#eef6ee;color:#1d5c2a}.sync.wait{background:#fff4e0;color:#8a5200}
 </style>
 </head>
 <body>
@@ -70,17 +71,18 @@ footer a{background:#1f8a3b;color:#fff}
 <div class="who"><label for="name">Checked by</label><input type="text" id="name" placeholder="Your name" autocomplete="name"></div>
 </header>
 <main>
-<div id="mode">Only groups marked PAID are on their way. The ACDC order on this morning's invoice is already ticked. Your ticks stay saved on this phone. When done, tap <b>Send to Dirk on WhatsApp</b>. Send photos of delivery notes and of anything short or damaged in the same chat.</div>
+<div id="mode">Only groups marked PAID are on their way. The ACDC order on this morning's invoice is already ticked. Every tick goes straight to Dirk (saved on the phone if there is no signal). Still send photos of delivery notes and of anything short or damaged on WhatsApp.</div>
 <div class="filters" role="group" aria-label="Show">
 <button type="button" data-f="recv" aria-pressed="true">To receive</button>
 <button type="button" data-f="inst" aria-pressed="false">To install</button>
 <button type="button" data-f="all" aria-pressed="false">Everything</button>
 </div>
+<p id="sync" class="sync" role="status"></p>
 <div id="list"></div>
 <p class="foot">Source: traceability register AUR-HIP-PM-TRC-001 Rev C, Site Issue Sheets SIS-001 to SIS-004, ACDC CMR002-69825 and Electrocam INVEC3612. Aurevance for Carbon &amp; Mineral Resources. Questions: Dirk Marx.</p>
 </main>
 <footer>
-<a id="wa" href="https://wa.me/" target="_blank" rel="noopener">Send to Dirk on WhatsApp</a>
+<a id="wa" href="https://wa.me/" target="_blank" rel="noopener">Backup: send on WhatsApp</a>
 <button type="button" id="copy">Copy report</button>
 </footer>
 <div id="toast" role="status"></div>
@@ -177,6 +179,15 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const LBL={received:"Received",short:"Short",damaged:"Damaged"};
 const nm=$("#name");try{nm.value=localStorage.getItem(LS+"-name")||""}catch(e){}
 nm.addEventListener("change",()=>{try{localStorage.setItem(LS+"-name",nm.value.trim())}catch(e){}});
+const API="https://script.google.com/macros/s/AKfycbz9J4jLN12Ect7dhAn1TO65RjCzhexqiAgAXVGSImUxa4OKt3DXMmmqnlLA-Ugf2-vB9w/exec";const QK=LS+"-q";let q=[];try{q=JSON.parse(localStorage.getItem(QK)||"[]")}catch(e){}
+let dev="";try{dev=localStorage.getItem(LS+"-dev")||"";if(!dev){dev="ph-"+Math.random().toString(36).slice(2,8);localStorage.setItem(LS+"-dev",dev)}}catch(e){}
+function saveQ(){try{localStorage.setItem(QK,JSON.stringify(q))}catch(e){}}
+function showSync(t){const el=$("#sync");if(!el)return;if(t){el.textContent=t;el.className="sync wait";return}
+el.textContent=q.length?`${q.length} tick${q.length>1?"s":""} waiting – will send when there is signal`:"Every tick goes straight to Dirk ✓";el.className="sync"+(q.length?" wait":"")}
+let busy=false;async function flush(){if(busy||!q.length||API.startsWith("__"))return showSync();busy=true;const batch=q.slice(0,50);
+try{const res=await fetch(API,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({type:"delivery",items:batch})});const j=await res.json();
+if(j.ok){q=q.slice(batch.length);saveQ()}}catch(e){}busy=false;showSync();if(q.length&&navigator.onLine!==false)setTimeout(flush,30000)}
+window.addEventListener("online",flush);document.addEventListener("visibilitychange",()=>{if(!document.hidden)flush()});
 function saveLocal(){try{localStorage.setItem(LS,JSON.stringify(st))}catch(e){}}
 function fmt(iso){if(!iso)return"";const d=new Date(iso);return d.toLocaleString("en-ZA",{weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}
 function toast(m){const t=$("#toast");t.textContent=m;t.style.display="block";clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display="none",2500)}
@@ -204,12 +215,13 @@ function report(){const today=new Date().toLocaleDateString("en-ZA",{weekday:"sh
 G.forEach(g=>{const rows=g.i.map(r=>BY[r[0]]).filter(x=>(st[x.id]?.status||st[x.id]?.note||st[x.id]?.inst)&&!st[x.id]?.pre);if(!rows.length)return;out.push("",g.t);rows.forEach(x=>{const r=st[x.id];out.push(`${r.status==="received"?"✔":r.status==="short"?"SHORT":r.status==="damaged"?"DAMAGED":"•"} ${x.trc}${x.ref?" "+x.ref:""} ${x.d} (${x.q})${r.inst?" · INSTALLED":""}${r.note?" – "+r.note:""}`)})});
 if(out.length===1)out.push("Nothing ticked yet.");return out.join("\n")}
 async function put(id,ch){const prev=st[id]||{};const r=Object.assign({},prev,ch,{id,trc:BY[id].trc,ref:BY[id].ref,item:BY[id].d,qty:BY[id].q,by:nm.value.trim()||prev.by||"",at:new Date().toISOString(),pre:false});st[id]=r;saveLocal();patch(id);
+q.push({line:id,trc:r.trc,item:r.item+" ("+r.qty+")",status:r.status||"",inst:!!r.inst,note:r.note||"",name:r.by,at:r.at,device:dev});saveQ();showSync();flush();
 }
 document.addEventListener("click",e=>{const b=e.target.closest(".btns button,button.inst");if(b){const id=b.dataset.id,v=b.dataset.v;if(v==="inst")put(id,{inst:!st[id]?.inst});else{const cur=st[id]?.status;put(id,{status:cur===v?"":v})}if(navigator.vibrate)try{navigator.vibrate(15)}catch(_){}}
 const f=e.target.closest(".filters button");if(f){filter=f.dataset.f;document.querySelectorAll(".filters button").forEach(x=>x.setAttribute("aria-pressed",x===f));render()}});
 const nt={};document.addEventListener("input",e=>{const id=e.target.dataset.note;if(!id)return;clearTimeout(nt[id]);nt[id]=setTimeout(()=>{if((st[id]?.note||"")!==e.target.value)put(id,{note:e.target.value})},900)});
 $("#copy").addEventListener("click",async()=>{try{await navigator.clipboard.writeText(report());toast("Report copied")}catch(e){toast("Copy not allowed here")}});
-render();
+render();showSync();flush();
 
 }
 </script>
