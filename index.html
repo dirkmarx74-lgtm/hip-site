@@ -46,6 +46,7 @@ h2 small{font:600 15px Barlow,sans-serif;color:var(--mute);white-space:nowrap}
 .btns button{min-height:56px;font-size:17px}
 .btns button.on[data-v=received]{background:var(--ok);border-color:var(--ok);color:#fff}
 .btns button.on[data-v=short]{background:var(--short);border-color:var(--short);color:#fff}
+.inst{width:100%;margin-top:8px;min-height:48px}.inst.on{background:#2b4fb5;border-color:#2b4fb5;color:#fff}
 .btns button.on[data-v=damaged]{background:var(--bad);border-color:var(--bad);color:#fff}
 details{margin-top:8px}
 summary{cursor:pointer;color:var(--mute);font-size:15px;min-height:32px;display:flex;align-items:center}
@@ -62,16 +63,16 @@ footer a{background:#1f8a3b;color:#fff}
 <body>
 <header>
 <h1>HIP site deliveries</h1>
-<p>HIP semi-coke plant, Witbank. Tick each item as it arrives. Check the cable number on every cut.</p>
+<p>HIP semi-coke plant, Witbank. Tick each item when it arrives, then again when it is installed. Check the cable number on every cut.</p>
 <div class="bar" aria-hidden="true"><i class="r" id="br"></i><i class="s" id="bs"></i><i class="d" id="bd"></i></div>
 <div id="count">Loading…</div>
 <div class="who"><label for="name">Checked by</label><input type="text" id="name" placeholder="Your name" autocomplete="name"></div>
 </header>
 <main>
-<div id="mode">Your ticks stay saved on this phone. When done, tap <b>Send to Dirk on WhatsApp</b>. Send photos of delivery notes and of anything short or damaged in the same chat.</div>
+<div id="mode">The ACDC order on this morning's delivery note is already ticked. Your ticks stay saved on this phone. When done, tap <b>Send to Dirk on WhatsApp</b>. Send photos of delivery notes and of anything short or damaged in the same chat.</div>
 <div class="filters" role="group" aria-label="Show">
-<button type="button" data-f="now" aria-pressed="true">Expected now</button>
-<button type="button" data-f="open" aria-pressed="false">Still open</button>
+<button type="button" data-f="recv" aria-pressed="true">To receive</button>
+<button type="button" data-f="inst" aria-pressed="false">To install</button>
 <button type="button" data-f="all" aria-pressed="false">Everything</button>
 </div>
 <div id="list"></div>
@@ -167,7 +168,9 @@ const ALL=[];G.forEach(g=>g.i.forEach(r=>ALL.push({g,id:r[0],trc:r[1],ref:r[2],d
 const BY=Object.fromEntries(ALL.map(x=>[x.id,x]));
 const LS="hip-deliveries-v1";
 let st={};try{st=JSON.parse(localStorage.getItem(LS)||"{}")}catch(e){}
-let filter="now";
+const PRE={};["A01","A02","A03","A04","A06","A07","A09","A10","A12","A13","A15","A16","A17","A18","A19"].forEach(k=>PRE[k]={status:"received",note:"On ACDC delivery note, 15 Dec",at:"2026-12-15T08:00:00+02:00",by:"Paul",pre:true});["A05","A08","A11","A14"].forEach(k=>PRE[k]={status:"",note:"Back-ordered by ACDC – tick when it arrives",pre:true});
+for(const k in PRE)if(!st[k])st[k]=PRE[k];
+let filter="recv";
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const LBL={received:"Received",short:"Short",damaged:"Damaged"};
@@ -176,11 +179,12 @@ nm.addEventListener("change",()=>{try{localStorage.setItem(LS+"-name",nm.value.t
 function saveLocal(){try{localStorage.setItem(LS,JSON.stringify(st))}catch(e){}}
 function fmt(iso){if(!iso)return"";const d=new Date(iso);return d.toLocaleString("en-ZA",{weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}
 function toast(m){const t=$("#toast");t.textContent=m;t.style.display="block";clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display="none",2500)}
-function visible(x){const s=st[x.id]?.status;if(filter==="all")return true;if(filter==="open")return s!=="received";return x.g.now}
+function visible(x){const r=st[x.id]||{};if(filter==="all")return true;if(filter==="inst")return r.status==="received"&&!r.inst;return r.status!=="received"&&x.g.k!=="later"}
 function itemHtml(x){const r=st[x.id]||{};return `<div class="it${x.g.k==="later"?" later":""}" id="it-${x.id}" data-s="${esc(r.status||"")}">
 <div class="top"><span class="tag">${x.trc}</span>${x.ref?`<span class="ref">${esc(x.ref)}</span>`:""}<span class="qty">${esc(x.q)}</span></div>
 <div class="desc">${esc(x.d)}</div>${x.h?`<div class="hint">${esc(x.h)}</div>`:""}
 <div class="btns">${["received","short","damaged"].map(v=>`<button type="button" data-id="${x.id}" data-v="${v}" class="${r.status===v?"on":""}" aria-pressed="${r.status===v}">${LBL[v]}</button>`).join("")}</div>
+${r.status==="received"||r.inst?`<button type="button" class="inst${r.inst?" on":""}" data-id="${x.id}" data-v="inst" aria-pressed="${!!r.inst}">${r.inst?"Installed ✓":"Mark installed"}</button>`:""}
 <details${r.note||r.status==="short"||r.status==="damaged"?" open":""}><summary>Add a note</summary>
 <textarea data-note="${x.id}" placeholder="e.g. only 25 m, wrong size, label missing">${esc(r.note||"")}</textarea>
 </details>
@@ -191,16 +195,16 @@ function patch(id){const el=document.getElementById("it-"+id);if(!el)return rend
 if(document.activeElement&&el.contains(document.activeElement)&&document.activeElement.tagName==="TEXTAREA"){el.dataset.s=r.status||"";el.querySelectorAll(".btns button").forEach(b=>{const on=r.status===b.dataset.v;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on)});el.querySelector(".stamp").innerHTML=r.at?`${esc(LBL[r.status]||"Note")} · ${esc(fmt(r.at))}${r.by?" · "+esc(r.by):""}`:"";}
 else{const t=document.createElement("div");t.innerHTML=itemHtml(x);el.replaceWith(t.firstElementChild)}
 const sec=document.getElementById("it-"+id)?.closest("section");if(sec){const g=x.g;sec.querySelector("h2 small").textContent=g.i.filter(r=>st[r[0]]?.status==="received").length+"/"+g.i.length}totals()}
-function totals(){const live=ALL.filter(x=>x.g.k!=="later");const n=live.length;const c={received:0,short:0,damaged:0};live.forEach(x=>{const s=st[x.id]?.status;if(c[s]!=null)c[s]++});
+function totals(){const live=ALL.filter(x=>x.g.k!=="later");const n=live.length;const c={received:0,short:0,damaged:0,inst:0};live.forEach(x=>{const s=st[x.id]?.status;if(c[s]!=null)c[s]++;if(st[x.id]?.inst)c.inst++});
 $("#br").style.width=c.received/n*100+"%";$("#bs").style.width=c.short/n*100+"%";$("#bd").style.width=c.damaged/n*100+"%";
-$("#count").textContent=`${c.received} of ${n} received${c.short?` · ${c.short} short`:""}${c.damaged?` · ${c.damaged} damaged`:""}`;
+$("#count").textContent=`${c.received} of ${n} received · ${c.inst} installed${c.short?` · ${c.short} short`:""}${c.damaged?` · ${c.damaged} damaged`:""}`;
 $("#wa").href="https://wa.me/?text="+encodeURIComponent(report())}
 function report(){const today=new Date().toLocaleDateString("en-ZA",{weekday:"short",day:"numeric",month:"short"});let out=[`HIP site deliveries – ${today}${nm.value.trim()?" – "+nm.value.trim():""}`];
-G.forEach(g=>{const rows=g.i.map(r=>BY[r[0]]).filter(x=>st[x.id]?.status||st[x.id]?.note);if(!rows.length)return;out.push("",g.t);rows.forEach(x=>{const r=st[x.id];out.push(`${r.status==="received"?"✔":r.status==="short"?"SHORT":r.status==="damaged"?"DAMAGED":"•"} ${x.trc}${x.ref?" "+x.ref:""} ${x.d} (${x.q})${r.note?" – "+r.note:""}`)})});
+G.forEach(g=>{const rows=g.i.map(r=>BY[r[0]]).filter(x=>(st[x.id]?.status||st[x.id]?.note||st[x.id]?.inst)&&!st[x.id]?.pre);if(!rows.length)return;out.push("",g.t);rows.forEach(x=>{const r=st[x.id];out.push(`${r.status==="received"?"✔":r.status==="short"?"SHORT":r.status==="damaged"?"DAMAGED":"•"} ${x.trc}${x.ref?" "+x.ref:""} ${x.d} (${x.q})${r.inst?" · INSTALLED":""}${r.note?" – "+r.note:""}`)})});
 if(out.length===1)out.push("Nothing ticked yet.");return out.join("\n")}
-async function put(id,ch){const prev=st[id]||{};const r=Object.assign({},prev,ch,{id,trc:BY[id].trc,ref:BY[id].ref,item:BY[id].d,qty:BY[id].q,by:nm.value.trim(),at:new Date().toISOString()});st[id]=r;saveLocal();patch(id);
+async function put(id,ch){const prev=st[id]||{};const r=Object.assign({},prev,ch,{id,trc:BY[id].trc,ref:BY[id].ref,item:BY[id].d,qty:BY[id].q,by:nm.value.trim()||prev.by||"",at:new Date().toISOString(),pre:false});st[id]=r;saveLocal();patch(id);
 }
-document.addEventListener("click",e=>{const b=e.target.closest(".btns button");if(b){const id=b.dataset.id,v=b.dataset.v;const cur=st[id]?.status;put(id,{status:cur===v?"":v});if(navigator.vibrate)try{navigator.vibrate(15)}catch(_){}}
+document.addEventListener("click",e=>{const b=e.target.closest(".btns button,button.inst");if(b){const id=b.dataset.id,v=b.dataset.v;if(v==="inst")put(id,{inst:!st[id]?.inst});else{const cur=st[id]?.status;put(id,{status:cur===v?"":v})}if(navigator.vibrate)try{navigator.vibrate(15)}catch(_){}}
 const f=e.target.closest(".filters button");if(f){filter=f.dataset.f;document.querySelectorAll(".filters button").forEach(x=>x.setAttribute("aria-pressed",x===f));render()}});
 const nt={};document.addEventListener("input",e=>{const id=e.target.dataset.note;if(!id)return;clearTimeout(nt[id]);nt[id]=setTimeout(()=>{if((st[id]?.note||"")!==e.target.value)put(id,{note:e.target.value})},900)});
 $("#copy").addEventListener("click",async()=>{try{await navigator.clipboard.writeText(report());toast("Report copied")}catch(e){toast("Copy not allowed here")}});
